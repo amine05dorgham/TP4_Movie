@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
 using MovieRental.Services;
@@ -6,8 +7,10 @@ namespace MovieRental.Controllers;
 
 public class GenreController(IGenreService genres, IMovieService movies) : Controller
 {
+    [AllowAnonymous]
     public async Task<IActionResult> Index() => View(await genres.GetAllAsync());
 
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
         var genre = await genres.GetByIdAsync(id);
@@ -18,8 +21,10 @@ public class GenreController(IGenreService genres, IMovieService movies) : Contr
         return View(genre);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public IActionResult Create() => View();
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name")] Genre genre)
@@ -31,12 +36,14 @@ public class GenreController(IGenreService genres, IMovieService movies) : Contr
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Edit(int id)
     {
         var genre = await genres.GetByIdAsync(id);
         return genre is null ? NotFound() : View(genre);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name")] Genre genre)
@@ -49,6 +56,7 @@ public class GenreController(IGenreService genres, IMovieService movies) : Contr
             : NotFound();
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
         var genre = await genres.GetByIdAsync(id);
@@ -59,6 +67,7 @@ public class GenreController(IGenreService genres, IMovieService movies) : Contr
         return View(genre);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

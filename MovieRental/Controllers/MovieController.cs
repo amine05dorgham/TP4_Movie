@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MovieRental.Models;
@@ -13,6 +14,7 @@ public class MovieController(
     IRentalService rentals,
     ICustomerService customers) : Controller
 {
+    [AllowAnonymous]
     // Recherche + tri + pagination
     public async Task<IActionResult> Index(
         string? keyword, int? genreId, bool onlyAvailable,
@@ -32,10 +34,12 @@ public class MovieController(
         return View(vm);
     }
 
+    [AllowAnonymous]
     // Requête 5 : projection
     public async Task<IActionResult> Catalogue() =>
         View(await movies.GetMovieListAsync());
 
+    [AllowAnonymous]
     // Requête 1
     public async Task<IActionResult> ByGenre(string name)
     {
@@ -43,6 +47,7 @@ public class MovieController(
         return View("SimpleList", await movies.GetByGenreNameAsync(name ?? ""));
     }
 
+    [AllowAnonymous]
     // Requête 2
     public async Task<IActionResult> Ordered()
     {
@@ -50,6 +55,7 @@ public class MovieController(
         return View("SimpleList", await movies.GetAllOrderedByNameThenGenreAsync());
     }
 
+    [AllowAnonymous]
     // Requête 4
     public async Task<IActionResult> Available(
         int genreId, string sortOrder = "name", int page = 1, int pageSize = 5)
@@ -59,6 +65,7 @@ public class MovieController(
         return View("SimpleList", result.Items);
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
         var movie = await movies.GetWithGenreAsync(id);
@@ -76,6 +83,7 @@ public class MovieController(
         });
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rent(int id, int customerId)
@@ -85,12 +93,14 @@ public class MovieController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Create()
     {
         await LoadGenresAsync();
         return View(new MovieFormViewModel());
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MovieFormViewModel form)
@@ -105,6 +115,7 @@ public class MovieController(
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Edit(int id)
     {
         var movie = await movies.GetWithGenreAsync(id);
@@ -120,6 +131,7 @@ public class MovieController(
         });
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, MovieFormViewModel form)
@@ -140,12 +152,14 @@ public class MovieController(
         return View(form);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
         var movie = await movies.GetWithGenreAsync(id);
         return movie is null ? NotFound() : View(movie);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -155,6 +169,7 @@ public class MovieController(
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReview(int movieId, Review review)

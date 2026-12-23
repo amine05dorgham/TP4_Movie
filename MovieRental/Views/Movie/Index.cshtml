@@ -19,7 +19,10 @@
 <h1>Liste des films</h1>
 
 <p>
-    <a asp-action="Create" class="btn btn-primary">Ajouter un film</a>
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <a asp-action="Create" class="btn btn-primary">Ajouter un film</a>
+    }
     <a asp-action="Catalogue" class="btn btn-outline-secondary">Vue simplifiée</a>
 </p>
 
@@ -71,8 +74,11 @@
             <td>@(movie.IsAvailable ? "Oui" : "Non")</td>
             <td>
                 <a asp-action="Details" asp-route-id="@movie.Id" class="btn btn-info btn-sm">Détails</a>
-                <a asp-action="Edit" asp-route-id="@movie.Id" class="btn btn-warning btn-sm">Modifier</a>
-                <a asp-action="Delete" asp-route-id="@movie.Id" class="btn btn-danger btn-sm">Supprimer</a>
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <a asp-action="Edit" asp-route-id="@movie.Id" class="btn btn-warning btn-sm">Modifier</a>
+                    <a asp-action="Delete" asp-route-id="@movie.Id" class="btn btn-danger btn-sm">Supprimer</a>
+                }
             </td>
         </tr>
     }

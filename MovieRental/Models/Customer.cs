@@ -10,6 +10,10 @@ public class Customer
     [StringLength(100)]
     public string Name { get; set; } = "";
 
+    // Identifiant Identity (autre base : pas de clé étrangère). Null pour les anciens clients.
+    [StringLength(450)]
+    public string? UserId { get; set; }
+
     [EmailAddress]
     public string? Email { get; set; }
 

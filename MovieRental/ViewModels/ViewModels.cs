@@ -70,3 +70,5 @@ public class StatisticsViewModel
 }
 
 public record SqlViewModel(string Deferred, string EarlyToList);
+
+public record UserListItemVm(string? Email, string City);

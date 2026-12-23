@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
 using MovieRental.Services;
@@ -6,8 +7,10 @@ namespace MovieRental.Controllers;
 
 public class ReviewsController(IReviewService reviews, IMovieService movies) : Controller
 {
+    [AllowAnonymous]
     public async Task<IActionResult> Index() => View(await reviews.GetAllAsync());
 
+    [AllowAnonymous]
     public async Task<IActionResult> ByMovie(int id)
     {
         var movie = await movies.GetWithGenreAsync(id);
@@ -18,12 +21,14 @@ public class ReviewsController(IReviewService reviews, IMovieService movies) : C
         return View("Index", await reviews.GetByMovieIdAsync(id));
     }
 
+    [Authorize]
     public async Task<IActionResult> Create(int? movieId)
     {
         ViewBag.Movies = await movies.GetAllAsync();
         return View(new Review { MovieId = movieId ?? 0 });
     }
 
+    [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Review review)
@@ -39,6 +44,7 @@ public class ReviewsController(IReviewService reviews, IMovieService movies) : C
         return RedirectToAction(nameof(ByMovie), new { id = review.MovieId });
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Edit(string id)
     {
         var review = await reviews.GetByIdAsync(id);
@@ -49,6 +55,7 @@ public class ReviewsController(IReviewService reviews, IMovieService movies) : C
         return View(review);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string id, Review review)
@@ -65,12 +72,14 @@ public class ReviewsController(IReviewService reviews, IMovieService movies) : C
             : NotFound();
     }
 
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(string id)
     {
         var review = await reviews.GetByIdAsync(id);
         return review is null ? NotFound() : View(review);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(string id)

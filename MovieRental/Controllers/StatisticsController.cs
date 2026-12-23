@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MovieRental.Models;
 using MovieRental.Services;
 using MovieRental.ViewModels;
 
 namespace MovieRental.Controllers;
 
+[Authorize(Roles = Roles.Admin)]
 public class StatisticsController(
     IMovieService movies,
     IRentalService rentals,

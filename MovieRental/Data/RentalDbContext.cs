@@ -27,6 +27,11 @@ public class RentalDbContext : DbContext
             .HasForeignKey(c => c.MembershipTypeId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Un seul client par utilisateur (rend la création paresseuse idempotente).
+        modelBuilder.Entity<Customer>()
+            .HasIndex(c => c.UserId)
+            .IsUnique();
+
         modelBuilder.Entity<Rental>()
             .HasOne(r => r.Customer)
             .WithMany(c => c.Rentals)

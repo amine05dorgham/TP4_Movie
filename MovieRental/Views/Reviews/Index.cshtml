@@ -33,11 +33,16 @@
             <td>@review.Comment</td>
             <td>@string.Join(", ", review.Tags)</td>
             <td>
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <text>
                 <a asp-action="Edit"
                    asp-route-id="@review.Id">Modifier</a> |
 
                 <a asp-action="Delete"
                    asp-route-id="@review.Id">Supprimer</a>
+                    </text>
+                }
             </td>
         </tr>
     }

@@ -24,7 +24,9 @@
 
 <h3>Rental</h3>
 
-@if (Model.Movie.IsAvailable)
+@if (User.IsInRole(Roles.Admin))
+{
+if (Model.Movie.IsAvailable)
 {
     <form asp-action="Rent" method="post">
         @Html.AntiForgeryToken()
@@ -59,6 +61,7 @@
 else
 {
     <p class="text-danger">This movie is not available.</p>
+}
 }
 
 <hr />
@@ -115,6 +118,8 @@ else
 
 <hr />
 
+@if (User.Identity?.IsAuthenticated == true)
+{
 <h3>Give a Review</h3>
 
 <form asp-action="AddReview"
@@ -188,6 +193,8 @@ else
         Submit Review
     </button>
 </form>
+}
+
 
 <a asp-action="Index" class="btn btn-secondary mt-3">
     Back to Movies
