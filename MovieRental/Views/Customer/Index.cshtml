@@ -1,4 +1,4 @@
-@model IEnumerable<MovieRental.Models.Customer>
+@model List<CustomerViewModel>
 
 @{
     ViewData["Title"] = "Customers";
@@ -28,8 +28,8 @@
         <tr>
             <td>@customer.Name</td>
             <td>@customer.Email</td>
-            <td>@customer.MembershipType?.Name</td>
-            <td>@customer.MembershipType?.DiscountPercent %</td>
+            <td>@customer.MembershipName</td>
+            <td>@customer.DiscountPercent %</td>
         </tr>
     }
     </tbody>

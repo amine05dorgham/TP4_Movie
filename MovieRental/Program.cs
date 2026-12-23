@@ -1,31 +1,38 @@
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Data;
 using MovieRental.Models;
+using MovieRental.Repositories;
 using MovieRental.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddDbContext<RentalDbContext>(
-    options =>
-        options.UseSqlServer(
-            builder.Configuration.GetConnectionString(
-                "DefaultConnection2")));
-builder.Services.Configure<ReviewSettings>(
-    builder.Configuration.GetSection("MongoDB"));
 
-builder.Services.AddSingleton<ReviewsService>();
-// Add services to the container.
+builder.Services.AddDbContext<CatalogDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<RentalDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection2")));
+builder.Services.Configure<ReviewSettings>(builder.Configuration.GetSection("MongoDB"));
+
+// Repositories
+builder.Services.AddScoped<IDbContextResolver, DbContextResolver>();
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>(); // MongoClient est thread-safe
+
+// Services
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+
 builder.Services.AddControllersWithViews();
-builder.Services.AddScoped<RentalService>();
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -40,6 +47,5 @@ app.MapControllerRoute(
         name: "default",
         pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();

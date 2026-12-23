@@ -1,43 +1,28 @@
-@model MovieRental.Models.Movie
+@model MovieFormViewModel
+@{ ViewData["Title"] = "Ajouter un film"; }
 
-@{
-    ViewData["Title"] = "Create Movie";
-}
-
-<h1>Create Movie</h1>
+<h1>Ajouter un film</h1>
 
 <form asp-action="Create" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-    <div asp-validation-summary="ModelOnly"
-         class="text-danger"></div>
-
-    <div class="form-group mb-3">
-        <label asp-for="Name"></label>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
         <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name"
-              class="text-danger"></span>
+        <span asp-validation-for="Name" class="text-danger"></span>
     </div>
 
-    <div class="form-group mb-3">
-        <label asp-for="GenreId">Genre</label>
-
-        <select asp-for="GenreId"
-                asp-items="@(ViewBag.Genres)"
-                class="form-control">
-            <option value="">-- Select a genre --</option>
+    <div class="mb-3">
+        <label asp-for="GenreId" class="form-label"></label>
+        <select asp-for="GenreId" asp-items="ViewBag.Genres" class="form-select">
+            <option value="0">-- Choisir un genre --</option>
         </select>
-
-        <span asp-validation-for="GenreId"
-              class="text-danger"></span>
+        <span asp-validation-for="GenreId" class="text-danger"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary">
-        Create
-    </button>
-
-    <a asp-action="Index" class="btn btn-secondary">
-        Back to List
-    </a>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index" class="btn btn-secondary">Annuler</a>
 </form>
 
 @section Scripts {

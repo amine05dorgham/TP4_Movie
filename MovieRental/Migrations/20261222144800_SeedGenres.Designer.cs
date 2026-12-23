@@ -10,7 +10,7 @@ using MovieRental.Data;
 
 namespace MovieRental.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(CatalogDbContext))]
     [Migration("20261222144800_SeedGenres")]
     partial class SeedGenres
     {

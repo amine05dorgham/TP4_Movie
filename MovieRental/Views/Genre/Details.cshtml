@@ -1,0 +1,10 @@
+@model Genre
+@{ ViewData["Title"] = Model.Name; }
+<h1>@Model.Name</h1>
+<ul>
+    @foreach (Movie movie in ViewBag.Movies)
+    {
+        <li><a asp-controller="Movie" asp-action="Details" asp-route-id="@movie.Id">@movie.Name</a></li>
+    }
+</ul>
+<a asp-action="Index">Retour</a>

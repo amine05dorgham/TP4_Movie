@@ -1,77 +1,36 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using MovieRental.Data;
 using MovieRental.Models;
+using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
-public class CustomerController : Controller
+public class CustomerController(ICustomerService customers) : Controller
 {
-    private readonly RentalDbContext _db;
+    public async Task<IActionResult> Index() => View(await customers.GetListAsync());
 
-    public CustomerController(RentalDbContext db)
+    public async Task<IActionResult> Create()
     {
-        _db = db;
-    }
-
-    public async Task<IActionResult> Index()
-    {
-        var query = _db.Customers
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .Select(c => new CustomerViewModel
-            {
-                Name = c.Name,
-                Email = c.Email,
-                MembershipName = c.MembershipType!.Name,
-                DiscountPercent = c.MembershipType!.DiscountPercent
-            });
-
-        Console.WriteLine(query.ToQueryString());
-
-        var customers = await query.ToListAsync();
-
-        return View(customers);
-    }
-
-    public IActionResult Create()
-    {
-        LoadMemberships();
+        await LoadMembershipsAsync();
         return View();
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Customer c)
+    public async Task<IActionResult> Create(
+        [Bind("Name,Email,MembershipTypeId")] Customer customer)
     {
         if (!ModelState.IsValid)
         {
-            LoadMemberships();
-            ViewBag.Errors = ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .ToList();
-
-            return View(c);
+            await LoadMembershipsAsync();
+            return View(customer);
         }
 
-        _db.Customers.Add(c);
-        await _db.SaveChangesAsync();
-
+        await customers.CreateAsync(customer);
         return RedirectToAction(nameof(Index));
     }
 
-    private void LoadMemberships()
-    {
-        ViewBag.Memberships = _db.MembershipTypes
-            .AsNoTracking()
-            .OrderBy(m => m.Name)
-            .Select(m => new SelectListItem
-            {
-                Text = m.Name,
-                Value = m.Id.ToString()
-            })
-            .ToList();
-    }
+    private async Task LoadMembershipsAsync() =>
+        ViewBag.Memberships = new SelectList(
+            await customers.GetMembershipTypesAsync(), "Id", "Name");
 }

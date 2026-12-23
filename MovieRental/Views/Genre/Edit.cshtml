@@ -1,0 +1,16 @@
+@model Genre
+@{ ViewData["Title"] = "Modifier un genre"; }
+<h1>Modifier un genre</h1>
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label">Nom du genre</label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index" class="btn btn-secondary">Retour</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

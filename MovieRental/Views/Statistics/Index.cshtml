@@ -1,0 +1,35 @@
+@model StatisticsViewModel
+@{ ViewData["Title"] = "Statistiques"; }
+<h1>Statistiques</h1>
+<p><a asp-action="Sql">Voir le SQL de la requête n°4</a></p>
+
+<h3>Films par genre</h3>
+<ul>
+    @foreach (var g in Model.MoviesByGenre) { <li>@g.GenreName : @g.MovieCount</li> }
+</ul>
+
+<h3>Films les plus loués</h3>
+<ul>
+    @foreach (var m in Model.MostRented) { <li>@m.MovieTitle : @m.RentalCount location(s)</li> }
+</ul>
+
+<h3>Films jamais loués</h3>
+<ul>
+    @foreach (var m in Model.NeverRented) { <li>@m.Name (@m.GenreName)</li> }
+</ul>
+
+<p>Moyenne de locations par client : <strong>@Model.AverageRentalsPerCustomer.ToString("0.00")</strong></p>
+
+<h3>3 dernières locations d'un client</h3>
+<form asp-action="Index" method="get" class="d-flex gap-2 mb-2">
+    <select name="customerId" class="form-select w-auto">
+        @foreach (var c in Model.Customers)
+        {
+            <option value="@c.Id" selected="@(Model.CustomerId == c.Id)">@c.Name</option>
+        }
+    </select>
+    <button class="btn btn-primary">Afficher</button>
+</form>
+<ul>
+    @foreach (var r in Model.LastRentals) { <li>@r.MovieTitle, le @r.RentedAt.ToString("dd/MM/yyyy HH:mm") (UTC)</li> }
+</ul>

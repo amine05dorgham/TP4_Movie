@@ -1,0 +1,13 @@
+@model List<MovieListItemVm>
+@{ ViewData["Title"] = "Catalogue"; }
+<h1>Catalogue</h1>
+<table class="table table-striped">
+    <thead><tr><th>Nom</th><th>Genre</th><th>Disponible</th></tr></thead>
+    <tbody>
+    @foreach (var movie in Model)
+    {
+        <tr><td>@movie.Name</td><td>@movie.GenreName</td><td>@(movie.IsAvailable ? "Oui" : "Non")</td></tr>
+    }
+    </tbody>
+</table>
+<a asp-action="Index">Retour</a>

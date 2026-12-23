@@ -1,180 +1,91 @@
 using Microsoft.AspNetCore.Mvc;
-using MovieRental.Services;
 using MovieRental.Models;
-using MovieRental.Data;
-using Microsoft.EntityFrameworkCore;
+using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
-public class ReviewsController : Controller
+public class ReviewsController(IReviewService reviews, IMovieService movies) : Controller
 {
-    private readonly ReviewsService _reviewsService;
-    private readonly ApplicationDbContext _db;
+    public async Task<IActionResult> Index() => View(await reviews.GetAllAsync());
 
-    public ReviewsController(
-        ReviewsService reviewsService,
-        ApplicationDbContext db)
-    {
-        _reviewsService = reviewsService;
-        _db = db;
-    }
-
-    // GET: Reviews
-    public async Task<IActionResult> Index()
-    {
-        var reviews = await _reviewsService.GetAllAsync();
-
-        return View(reviews);
-    }
-
-    // GET: Reviews/ByMovie/1
     public async Task<IActionResult> ByMovie(int id)
     {
-        var movie = await _db.Movies
-            .FirstOrDefaultAsync(m => m.Id == id);
-
-        if (movie == null)
+        var movie = await movies.GetWithGenreAsync(id);
+        if (movie is null)
             return NotFound();
 
-        var reviews = await _reviewsService.GetByMovieIdAsync(id);
-
         ViewBag.MovieName = movie.Name;
-
-        return View("Index", reviews);
+        return View("Index", await reviews.GetByMovieIdAsync(id));
     }
 
-    // GET: Reviews/Create
     public async Task<IActionResult> Create(int? movieId)
     {
-        ViewBag.Movies = await _db.Movies
-            .OrderBy(m => m.Name)
-            .ToListAsync();
-
-        var review = new Review();
-
-        if (movieId.HasValue)
-            review.MovieId = movieId.Value;
-
-        return View(review);
+        ViewBag.Movies = await movies.GetAllAsync();
+        return View(new Review { MovieId = movieId ?? 0 });
     }
 
-    // POST: Reviews/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Review review)
     {
-        if (review.Rating < 1 || review.Rating > 5)
-        {
-            ModelState.AddModelError(
-                nameof(review.Rating),
-                "La note doit être entre 1 et 5.");
-        }
-
-        if (!await _db.Movies.AnyAsync(m => m.Id == review.MovieId))
-        {
-            ModelState.AddModelError(
-                nameof(review.MovieId),
-                "Le film sélectionné n'existe pas.");
-        }
-
+        await ValidateMovieAsync(review);
         if (!ModelState.IsValid)
         {
-            ViewBag.Movies = await _db.Movies.ToListAsync();
+            ViewBag.Movies = await movies.GetAllAsync();
             return View(review);
         }
 
-        review.CreatedAt = DateTime.UtcNow;
-        review.Tags = review.TagsInput
-            .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim())
-            .Where(t => !string.IsNullOrWhiteSpace(t))
-            .ToList();
-        await _reviewsService.CreateAsync(review);
-
-        return RedirectToAction(
-            nameof(ByMovie),
-            new { id = review.MovieId });
+        await reviews.CreateAsync(review);
+        return RedirectToAction(nameof(ByMovie), new { id = review.MovieId });
     }
 
-    // GET: Reviews/Edit/id
     public async Task<IActionResult> Edit(string id)
     {
-        var review = await _reviewsService.GetByIdAsync(id);
-
-        if (review == null)
+        var review = await reviews.GetByIdAsync(id);
+        if (review is null)
             return NotFound();
 
-        ViewBag.Movies = await _db.Movies.ToListAsync();
-
+        ViewBag.Movies = await movies.GetAllAsync();
         return View(review);
     }
 
-    // POST: Reviews/Edit/id
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string id, Review review)
     {
-        if (review.Rating < 1 || review.Rating > 5)
-        {
-            ModelState.AddModelError(
-                nameof(review.Rating),
-                "La note doit être entre 1 et 5.");
-        }
-
-        if (!await _db.Movies.AnyAsync(m => m.Id == review.MovieId))
-        {
-            ModelState.AddModelError(
-                nameof(review.MovieId),
-                "Le film sélectionné n'existe pas.");
-        }
-
+        await ValidateMovieAsync(review);
         if (!ModelState.IsValid)
         {
-            ViewBag.Movies = await _db.Movies.ToListAsync();
+            ViewBag.Movies = await movies.GetAllAsync();
             return View(review);
         }
 
-        var existingReview = await _reviewsService.GetByIdAsync(id);
-
-        if (existingReview == null)
-            return NotFound();
-
-        review.CreatedAt = existingReview.CreatedAt;
-
-        await _reviewsService.UpdateAsync(id, review);
-
-        return RedirectToAction(
-            nameof(ByMovie),
-            new { id = review.MovieId });
+        return await reviews.UpdateAsync(id, review)
+            ? RedirectToAction(nameof(ByMovie), new { id = review.MovieId })
+            : NotFound();
     }
 
-    // GET: Reviews/Delete/id
     public async Task<IActionResult> Delete(string id)
     {
-        var review = await _reviewsService.GetByIdAsync(id);
-
-        if (review == null)
-            return NotFound();
-
-        return View(review);
+        var review = await reviews.GetByIdAsync(id);
+        return review is null ? NotFound() : View(review);
     }
 
-    // POST: Reviews/Delete/id
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(string id)
     {
-        var review = await _reviewsService.GetByIdAsync(id);
-
-        if (review == null)
+        var review = await reviews.GetByIdAsync(id);
+        if (review is null)
             return NotFound();
 
-        int movieId = review.MovieId;
+        await reviews.DeleteAsync(id);
+        return RedirectToAction(nameof(ByMovie), new { id = review.MovieId });
+    }
 
-        await _reviewsService.DeleteAsync(id);
-
-        return RedirectToAction(
-            nameof(ByMovie),
-            new { id = movieId });
+    private async Task ValidateMovieAsync(Review review)
+    {
+        if (!await movies.ExistsAsync(review.MovieId))
+            ModelState.AddModelError(nameof(review.MovieId), "Le film sélectionné n'existe pas.");
     }
 }

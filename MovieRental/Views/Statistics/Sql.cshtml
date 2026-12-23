@@ -1,0 +1,7 @@
+@model SqlViewModel
+@{ ViewData["Title"] = "SQL requête 4"; }
+<h1>Requête n°4</h1>
+<h3>Exécution différée (Where, OrderBy, Skip et Take traduits en SQL)</h3>
+<pre class="border p-2">@Model.Deferred</pre>
+<h3>ToList() placé trop tôt</h3>
+<pre class="border p-2">@Model.EarlyToList</pre>

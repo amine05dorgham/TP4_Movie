@@ -4,7 +4,7 @@ public class Rental
 {
     public int Id { get; set; }
 
-    // Référence logique vers Movie dans ApplicationDbContext
+    // Référence logique vers Movie dans CatalogDbContext
     public int MovieId { get; set; }
 
     public int CustomerId { get; set; }

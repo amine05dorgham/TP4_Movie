@@ -1,91 +1,151 @@
 using Microsoft.EntityFrameworkCore;
-using MovieRental.Data;
 using MovieRental.Models;
+using MovieRental.Repositories;
+using MovieRental.ViewModels;
 
 namespace MovieRental.Services;
 
-public class RentalService
+public class RentalService(
+    IGenericRepository<Rental> rentals,
+    IGenericRepository<Customer> customers,
+    IMovieRepository movies,
+    IUnitOfWork unitOfWork,
+    ILogger<RentalService> logger) : IRentalService
 {
-    private readonly ApplicationDbContext _catalogDb;
-    private readonly RentalDbContext _rentalDb;
-
-    public RentalService(
-        ApplicationDbContext catalogDb,
-        RentalDbContext rentalDb)
+    public async Task<OperationResult> RentAsync(int movieId, int customerId)
     {
-        _catalogDb = catalogDb;
-        _rentalDb = rentalDb;
-    }
+        if (await customers.GetByIdAsync(customerId) is null)
+            return new(false, "Client introuvable.");
 
-    public async Task<(bool Success, string Message)> RentAsync(
-        int movieId,
-        int customerId)
-    {
-        var customerExists = await _rentalDb.Customers
-            .AnyAsync(c => c.Id == customerId);
-
-        if (!customerExists)
-        {
-            return (false, "Client introuvable.");
-        }
-
-        var movie = await _catalogDb.Movies
-            .FirstOrDefaultAsync(m => m.Id == movieId);
-
-        if (movie == null)
-        {
-            return (false, "Film introuvable.");
-        }
+        var movie = await movies.GetByIdAsync(movieId);
+        if (movie is null)
+            return new(false, "Film introuvable.");
 
         if (!movie.IsAvailable)
-        {
-            return (false, "Ce film n'est plus disponible.");
-        }
+            return new(false, "Ce film n'est plus disponible.");
 
-        // Réserver le film dans la base Catalogue.
+        // 1) Réserver dans le catalogue. RowVersion garantit qu'un seul client réussit.
         movie.IsAvailable = false;
-
         try
         {
-            await _catalogDb.SaveChangesAsync();
+            await unitOfWork.SaveCatalogAsync();
         }
         catch (DbUpdateConcurrencyException)
         {
-            return (false,
-                "Ce film vient d'être loué par un autre utilisateur.");
+            return new(false, "Ce film vient d'être loué par un autre utilisateur.");
         }
 
+        // 2) Créer la location dans l'autre base, avec compensation en cas d'échec.
         try
         {
-            // Ajouter la location dans la base Rental.
-            var rental = new Rental
+            await rentals.AddAsync(new Rental
             {
                 MovieId = movieId,
                 CustomerId = customerId,
                 RentedAt = DateTime.UtcNow
-            };
-
-            _rentalDb.Rentals.Add(rental);
-            await _rentalDb.SaveChangesAsync();
-
-            return (true, "Location effectuée avec succès.");
+            });
+            await unitOfWork.SaveRentalAsync();
+            return new(true, "Location effectuée avec succès.");
         }
-        catch
+        catch (Exception ex)
         {
-            // Compensation : remettre le film disponible.
+            logger.LogError(ex, "Échec d'écriture de la location du film {MovieId}", movieId);
             try
             {
                 movie.IsAvailable = true;
-                await _catalogDb.SaveChangesAsync();
+                await unitOfWork.SaveCatalogAsync();
             }
-            catch
+            catch (Exception compensation)
             {
-                return (false,
-                    "La location a échoué et la remise en disponibilité doit être vérifiée.");
+                logger.LogCritical(compensation,
+                    "Compensation impossible : le film {MovieId} reste indisponible", movieId);
+                return new(false, "La location a échoué. Contactez l'administrateur.");
             }
 
-            return (false,
-                "Impossible d'enregistrer la location. Le film a été remis disponible.");
+            return new(false, "Impossible d'enregistrer la location. Le film reste disponible.");
         }
     }
+
+    // I.6 : deux requêtes (une par base), jamais une requête par location (N+1).
+    public async Task<List<RentalHistoryVm>> GetRentalHistoryAsync(int customerId)
+    {
+        var list = await rentals.Query()
+            .Where(r => r.CustomerId == customerId)
+            .OrderByDescending(r => r.RentedAt)
+            .ToListAsync();
+
+        return await WithTitlesAsync(list);
+    }
+
+    // 9. Les n dernières locations d'un client.
+    public async Task<List<RentalHistoryVm>> GetLastRentalsAsync(int customerId, int n)
+    {
+        var list = await rentals.Query()
+            .Where(r => r.CustomerId == customerId)
+            .OrderByDescending(r => r.RentedAt)
+            .Take(n)
+            .ToListAsync();
+
+        return await WithTitlesAsync(list);
+    }
+
+    // 10. Films les plus loués.
+    public async Task<List<TopMovieVm>> GetMostRentedMoviesAsync(int top)
+    {
+        var stats = await rentals.Query()
+            .GroupBy(r => r.MovieId)
+            .Select(g => new { MovieId = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count)
+            .ThenBy(x => x.MovieId)
+            .Take(top)
+            .ToListAsync();
+
+        var titles = await GetTitlesAsync(stats.Select(s => s.MovieId).ToList());
+
+        return stats
+            .Select(s => new TopMovieVm(TitleOf(titles, s.MovieId), s.Count))
+            .ToList();
+    }
+
+    // 11. Films jamais loués (deux contextes).
+    public async Task<List<MovieListItemVm>> GetNeverRentedMoviesAsync()
+    {
+        var rentedIds = await rentals.Query()
+            .Select(r => r.MovieId)
+            .Distinct()
+            .ToListAsync();
+
+        return await movies.Query()
+            .Where(m => !rentedIds.Contains(m.Id))
+            .OrderBy(m => m.Name)
+            .Select(m => new MovieListItemVm(m.Name, m.Genre!.Name, m.IsAvailable))
+            .ToListAsync();
+    }
+
+    // 12. Moyenne par client, clients sans location compris.
+    public async Task<double> GetAverageRentalsPerCustomerAsync()
+    {
+        var counts = await customers.Query()
+            .Select(c => c.Rentals.Count())
+            .ToListAsync();
+
+        return counts.Count == 0 ? 0 : counts.Average();
+    }
+
+    private async Task<List<RentalHistoryVm>> WithTitlesAsync(List<Rental> list)
+    {
+        var titles = await GetTitlesAsync(list.Select(r => r.MovieId).Distinct().ToList());
+
+        return list
+            .Select(r => new RentalHistoryVm(r.Id, TitleOf(titles, r.MovieId), r.RentedAt))
+            .ToList();
+    }
+
+    private Task<Dictionary<int, string>> GetTitlesAsync(List<int> ids) =>
+        movies.Query()
+            .Where(m => ids.Contains(m.Id))
+            .ToDictionaryAsync(m => m.Id, m => m.Name);
+
+    private static string TitleOf(Dictionary<int, string> titles, int movieId) =>
+        titles.GetValueOrDefault(movieId, $"Film supprimé (#{movieId})");
 }

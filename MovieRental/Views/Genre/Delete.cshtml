@@ -1,0 +1,14 @@
+@model Genre
+@{ ViewData["Title"] = "Supprimer un genre"; }
+<h1>Supprimer le genre « @Model.Name »</h1>
+@if (ViewBag.CanDelete)
+{
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+        <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+    </form>
+}
+else
+{
+    <div class="alert alert-warning">Ce genre contient des films : il ne peut pas être supprimé.</div>
+}
+<a asp-action="Index">Retour</a>

@@ -10,7 +10,7 @@ using MovieRental.Data;
 
 namespace MovieRental.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(CatalogDbContext))]
     [Migration("20261222143429_InitialCreate")]
     partial class InitialCreate
     {

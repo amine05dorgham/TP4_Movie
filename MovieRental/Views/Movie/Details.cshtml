@@ -1,4 +1,4 @@
-@model MovieRental.Models.MovieDetailsViewModel
+﻿@model MovieDetailsViewModel
 
 @{
     ViewData["Title"] = "Movie Details";
@@ -42,7 +42,7 @@
                     required>
                 <option value="">-- Select customer --</option>
 
-                @foreach (var customer in Model.Customers)
+                @foreach (Customer customer in ViewBag.Customers)
                 {
                     <option value="@customer.Id">
                         @customer.Name
@@ -59,20 +59,6 @@
 else
 {
     <p class="text-danger">This movie is not available.</p>
-}
-
-@if (TempData["RentalError"] != null)
-{
-    <div class="alert alert-danger">
-        @TempData["RentalError"]
-    </div>
-}
-
-@if (TempData["RentalSuccess"] != null)
-{
-    <div class="alert alert-success">
-        @TempData["RentalSuccess"]
-    </div>
 }
 
 <hr />
@@ -202,13 +188,6 @@ else
         Submit Review
     </button>
 </form>
-
-@if (TempData["ReviewError"] != null)
-{
-    <div class="alert alert-danger mt-3">
-        @TempData["ReviewError"]
-    </div>
-}
 
 <a asp-action="Index" class="btn btn-secondary mt-3">
     Back to Movies

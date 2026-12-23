@@ -10,7 +10,7 @@ using MovieRental.Data;
 
 namespace MovieRental.Migrations.Catalog
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(CatalogDbContext))]
     [Migration("20261222180301_AddIsAvailableToMovie")]
     partial class AddIsAvailableToMovie
     {

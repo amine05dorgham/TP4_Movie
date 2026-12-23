@@ -1,0 +1,12 @@
+@model List<Movie>
+<h1>@ViewData["Title"]</h1>
+<table class="table table-striped">
+    <thead><tr><th>Nom</th><th>Genre</th></tr></thead>
+    <tbody>
+    @foreach (var movie in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@movie.Id">@movie.Name</a></td><td>@movie.Genre?.Name</td></tr>
+    }
+    </tbody>
+</table>
+<a asp-action="Index">Retour</a>

@@ -1,38 +1,22 @@
-@model IEnumerable<MovieRental.Models.Genre>
-
-@{
-    ViewData["Title"] = "Genres";
-}
+@model List<Genre>
+@{ ViewData["Title"] = "Genres"; }
 
 <h1>Genres</h1>
-
-<p>
-    <a asp-action="Create" class="btn btn-primary">Ajouter un genre</a>
-</p>
+<p><a asp-action="Create" class="btn btn-primary">Ajouter un genre</a></p>
 
 <table class="table table-striped">
-    <thead>
-    <tr>
-        <th>Nom</th>
-        <th>Actions</th>
-    </tr>
-    </thead>
+    <thead><tr><th>Nom</th><th>Actions</th></tr></thead>
     <tbody>
-    @if (Model.Any())
+    @foreach (var genre in Model)
     {
-        foreach (var genre in Model)
-        {
-            <tr>
-                <td>@genre.Name</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@genre.Id">Détails</a>
-                </td>
-            </tr>
-        }
-    }
-    else
-    {
-        <tr><td colspan="2">Aucun genre trouvé.</td></tr>
+        <tr>
+            <td>@genre.Name</td>
+            <td>
+                <a asp-action="Details" asp-route-id="@genre.Id">Détails</a>
+                | <a asp-action="Edit" asp-route-id="@genre.Id">Modifier</a>
+                | <a asp-action="Delete" asp-route-id="@genre.Id">Supprimer</a>
+            </td>
+        </tr>
     }
     </tbody>
 </table>

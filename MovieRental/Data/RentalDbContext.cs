@@ -12,7 +12,7 @@ public class RentalDbContext : DbContext
     }
 
     public DbSet<Customer> Customers => Set<Customer>();
-    public DbSet<MembershipType> MembershipTypes { get; set; }
+    public DbSet<MembershipType> MembershipTypes => Set<MembershipType>();
     public DbSet<Rental> Rentals => Set<Rental>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

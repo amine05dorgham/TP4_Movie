@@ -36,5 +36,5 @@ public class Review
 
     // Champ destiné au formulaire MVC, pas à MongoDB.
     [BsonIgnore]
-    public string TagsInput { get; set; } = "";
+    public string? TagsInput { get; set; }
 }

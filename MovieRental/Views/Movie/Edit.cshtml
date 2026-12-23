@@ -1,51 +1,28 @@
-@model MovieRental.Models.Movie
-
-@{
-    ViewData["Title"] = "Modifier un film";
-}
+@model MovieFormViewModel
+@{ ViewData["Title"] = "Modifier un film"; }
 
 <h1>Modifier un film</h1>
 
 <form asp-action="Edit" method="post">
-
     <input type="hidden" asp-for="Id" />
-
-    <div asp-validation-summary="ModelOnly"
-         class="text-danger"></div>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <div class="mb-3">
-        <label asp-for="Name" class="form-label">
-            Nom du film
-        </label>
-
+        <label asp-for="Name" class="form-label"></label>
         <input asp-for="Name" class="form-control" />
-
-        <span asp-validation-for="Name"
-              class="text-danger"></span>
+        <span asp-validation-for="Name" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
-        <label asp-for="GenreId" class="form-label">
-            Genre
-        </label>
-
-        <select asp-for="GenreId"
-                asp-items="ViewBag.GenreId"
-                class="form-select">
+        <label asp-for="GenreId" class="form-label"></label>
+        <select asp-for="GenreId" asp-items="ViewBag.Genres" class="form-select">
+            <option value="0">-- Choisir un genre --</option>
         </select>
-
-        <span asp-validation-for="GenreId"
-              class="text-danger"></span>
+        <span asp-validation-for="GenreId" class="text-danger"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary">
-        Enregistrer
-    </button>
-
-    <a asp-action="Index" class="btn btn-secondary">
-        Annuler
-    </a>
-
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index" class="btn btn-secondary">Annuler</a>
 </form>
 
 @section Scripts {
