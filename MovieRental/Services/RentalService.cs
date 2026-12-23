@@ -66,6 +66,13 @@ public class RentalService(
         }
     }
 
+    public async Task<RentalHistoryVm?> GetDetailsAsync(int rentalId)
+    {
+        var rental = await rentals.Query().FirstOrDefaultAsync(r => r.Id == rentalId);
+
+        return rental is null ? null : (await WithTitlesAsync([rental]))[0];
+    }
+
     // I.6 : deux requêtes (une par base), jamais une requête par location (N+1).
     public async Task<List<RentalHistoryVm>> GetRentalHistoryAsync(int customerId)
     {

@@ -10,9 +10,7 @@ namespace MovieRental.Controllers;
 public class MovieController(
     IMovieService movies,
     IGenreService genres,
-    IReviewService reviews,
-    IRentalService rentals,
-    ICustomerService customers) : Controller
+    IReviewService reviews) : Controller
 {
     [AllowAnonymous]
     // Recherche + tri + pagination
@@ -72,8 +70,6 @@ public class MovieController(
         if (movie is null)
             return NotFound();
 
-        ViewBag.Customers = await customers.GetAllAsync();
-
         return View(new MovieDetailsViewModel
         {
             Movie = movie,
@@ -81,16 +77,6 @@ public class MovieController(
             AverageRating = await reviews.GetAverageRatingAsync(id),
             NewReview = new Review { MovieId = id }
         });
-    }
-
-    [Authorize(Roles = Roles.Admin)]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int id, int customerId)
-    {
-        var result = await rentals.RentAsync(id, customerId);
-        TempData[result.Success ? "Success" : "Error"] = result.Message;
-        return RedirectToAction(nameof(Details), new { id });
     }
 
     [Authorize(Roles = Roles.Admin)]

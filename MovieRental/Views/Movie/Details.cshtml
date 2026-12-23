@@ -1,4 +1,4 @@
-﻿@model MovieDetailsViewModel
+@model MovieDetailsViewModel
 
 @{
     ViewData["Title"] = "Movie Details";
@@ -24,44 +24,19 @@
 
 <h3>Rental</h3>
 
-@if (User.IsInRole(Roles.Admin))
+@if (!Model.Movie.IsAvailable)
 {
-if (Model.Movie.IsAvailable)
+    <p class="text-danger">Ce film n'est pas disponible.</p>
+}
+else if (User.Identity?.IsAuthenticated == true)
 {
-    <form asp-action="Rent" method="post">
-        @Html.AntiForgeryToken()
-
-        <input type="hidden"
-               name="id"
-               value="@Model.Movie.Id" />
-
-        <div class="mb-3">
-            <label for="customerId">Customer</label>
-
-            <select name="customerId"
-                    id="customerId"
-                    class="form-control"
-                    required>
-                <option value="">-- Select customer --</option>
-
-                @foreach (Customer customer in ViewBag.Customers)
-                {
-                    <option value="@customer.Id">
-                        @customer.Name
-                    </option>
-                }
-            </select>
-        </div>
-
-        <button type="submit" class="btn btn-success">
-            Rent
-        </button>
+    <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post">
+        <button type="submit" class="btn btn-success">Louer</button>
     </form>
 }
 else
 {
-    <p class="text-danger">This movie is not available.</p>
-}
+    <p><a asp-area="Identity" asp-page="/Account/Login">Connectez-vous</a> pour louer ce film.</p>
 }
 
 <hr />
