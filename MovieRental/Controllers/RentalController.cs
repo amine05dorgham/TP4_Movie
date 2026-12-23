@@ -45,10 +45,17 @@ public class RentalController(
         return View(history);
     }
 
-    // VULNÉRABLE (IDOR) : aucun contrôle de propriété. Corrigé au commit suivant (Q11).
     public async Task<IActionResult> Details(int id)
     {
-        var rental = await rentals.GetDetailsAsync(id);
+        var user = await GetCurrentUserAsync();
+        if (user is null)
+            return Challenge();
+
+        if (user.CustomerId is not int customerId)
+            return NotFound();
+
+        // 404 (et non 403) : on ne révèle pas l'existence des locations d'autrui.
+        var rental = await rentals.GetDetailsAsync(id, customerId);
         return rental is null ? NotFound() : View(rental);
     }
 

@@ -66,9 +66,11 @@ public class RentalService(
         }
     }
 
-    public async Task<RentalHistoryVm?> GetDetailsAsync(int rentalId)
+    public async Task<RentalHistoryVm?> GetDetailsAsync(int rentalId, int customerId)
     {
-        var rental = await rentals.Query().FirstOrDefaultAsync(r => r.Id == rentalId);
+        // Q11 : la location n'est trouvée que si elle appartient au client demandeur.
+        var rental = await rentals.Query()
+            .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
 
         return rental is null ? null : (await WithTitlesAsync([rental]))[0];
     }
